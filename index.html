@@ -21,15 +21,17 @@
     main { max-width: 600px; }
     h1 { font-size: 48px; margin-bottom: 12px; }
     p { color: #aab1c0; line-height: 1.8; }
+    .links { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
     a {
       display: inline-block;
-      margin-top: 24px;
       padding: 12px 25px;
       color: #10131b;
       background: #58e6bd;
       border-radius: 30px;
       text-decoration: none;
+      font-weight: bold;
     }
+    a.game { background: #e63946; color: #fff; }
   </style>
 </head>
 <body>
@@ -37,9 +39,10 @@
     <h1>Hello, I'm Loomi.</h1>
     <p>欢迎来到我的个人网站。</p>
     <p>这里记录我的生活、兴趣和探索。</p>
-    <a href="https://github.com/loomi-hub">
-      Visit My GitHub
-    </a>
+    <div class="links">
+      <a class="game" href="./health-lottery/">🎰 抽到什么就做什么</a>
+      <a href="https://github.com/loomi-hub">Visit My GitHub</a>
+    </div>
   </main>
 </body>
 </html>

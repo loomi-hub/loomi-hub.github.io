@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>抽到什么就做什么</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #fff3df;
+    --paper-2: #ffe7c4;
+    --ink: #40231a;
+    --ink-soft: #7a5648;
+    --red: #d92c2c;
+    --red-dark: #9c1d22;
+    --gold: #f2b33d;
+    --card: #fffdf8;
+    --card-line: #f0d9b8;
+    --shadow: rgba(120, 58, 20, .22);
+    --table: #b97a45;
+    --table-dark: #96602f;
+    --wood: #8a5a33;
+    --dot: rgba(217, 44, 44, .10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1d1626;
+      --paper-2: #2a1e38;
+      --ink: #fdf3e3;
+      --ink-soft: #cbb59f;
+      --card: #2b2138;
+      --card-line: #4a3858;
+      --shadow: rgba(0, 0, 0, .45);
+      --table: #6e4a2c;
+      --table-dark: #54371f;
+      --wood: #7a5230;
+      --dot: rgba(242, 179, 61, .12);
+    }
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+  button { font: inherit; cursor: pointer; min-height: 2.25rem; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  button:disabled { cursor: not-allowed; }
+
+  /* ---------- 舞台 ---------- */
+  .stage {
+    position: relative;
+    height: max(100dvh, 680px);
+    overflow: hidden;
+    container-type: size;
+    background:
+      radial-gradient(circle at 88% 42%, var(--paper-2) 0, transparent 55%),
+      radial-gradient(var(--dot) 2.2px, transparent 2.6px);
+    background-size: auto, 26px 26px;
+    /* 滚筒半径与中心：中心压在右边缘，右半边在画外 */
+    --R: min(47vw, 34dvh, 470px);
+    --R: min(47cqw, 34cqh, 470px);
+    --cy: max(28.5dvh, calc(var(--R) * 1.02));
+    --cy: max(28.5cqh, calc(var(--R) * 1.02));
+    /* 出球口在滚筒外侧：木边框左下角尖角的外下方，不压红色扇面。
+       槽口跟小球一样大：外框约 56×48px，内侧开口约 45×36px，
+       38px 小球刚好能滚出来，不比球大一圈。 */
+    --exit-x: calc(100% - var(--R) * 1.04);
+    --exit-y: calc(var(--cy) + var(--R) * .56);
+    --exit-w: clamp(54px, calc(var(--R) * .185), 58px);
+    --exit-h: clamp(46px, calc(var(--R) * .16), 50px);
+    --tray-y: calc(var(--cy) + var(--R) * .86);
+  }
+  /* 滚筒背后的放射光纹 */
+  .rays {
+    position: absolute;
+    width: calc(var(--R) * 3.4); height: calc(var(--R) * 3.4);
+    left: 100%; top: var(--cy);
+    transform: translate(-50%, -50%);
+    background: repeating-conic-gradient(from 0deg, rgba(217,44,44,.07) 0 7deg, transparent 7deg 14deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0 58%, transparent 72%);
+            mask-image: radial-gradient(circle, #000 0 58%, transparent 72%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  /* ---------- 左上标题 ---------- */
+  .head {
+    position: absolute; z-index: 6;
+    top: max(20px, env(safe-area-inset-top, 0px));
+    left: 22px;
+    max-width: 66%;
+  }
+  .seal-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .seal {
+    background: var(--red); color: #fff8ec;
+    font-family: "ZCOOL KuaiLe", "Noto Sans SC", sans-serif;
+    font-size: 15px; letter-spacing: .18em;
+    padding: 4px 10px 4px 13px; border-radius: 6px;
+    box-shadow: 0 3px 0 var(--red-dark);
+    transform: rotate(-2deg);
+  }
+  .seal-sub { font-size: 13px; font-weight: 700; color: var(--ink-soft); letter-spacing: .08em; }
+  h1 {
+    font-family: "ZCOOL KuaiLe", "Noto Sans SC", sans-serif;
+    font-weight: 400;
+    font-size: clamp(40px, 11.5vw, 76px);
+    line-height: 1.08;
+    letter-spacing: .02em;
+    text-shadow: 0 3px 0 rgba(217,44,44,.16);
+  }
+  h1 .hl { color: var(--red); }
+  .sub { margin-top: 10px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); font-weight: 500; max-width: 175px; }
+  .head-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+  .count-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--card); border: 2px solid var(--card-line);
+    border-radius: 999px; padding: 6px 14px;
+    font-size: 14px; font-weight: 700;
+  }
+  .count-pill b { color: var(--red); font-size: 17px; font-variant-numeric: tabular-nums; }
+  .sound-btn {
+    background: var(--card); border: 2px solid var(--card-line); color: var(--ink-soft);
+    border-radius: 999px; padding: 5px 13px; font-size: 13px; font-weight: 700;
+  }
+  .sound-btn[aria-pressed="true"] { color: var(--red); border-color: var(--red); }
+
+  /* 桌面端奖池一览（手机不显示） */
+  .pool { display: none; }
+
+  /* ---------- 抽奖机 ---------- */
+  .machine {
+    position: absolute; z-index: 3;
+    width: calc(var(--R) * 2); height: calc(var(--R) * 2);
+    left: calc(100% - var(--R));
+    top: calc(var(--cy) - var(--R));
+  }
+  .stand { position: absolute; inset: 0; overflow: visible; z-index: 0; }
+  .drum-frame {
+    position: absolute; inset: -3.4%; z-index: 0;
+    clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%);
+    background:
+      radial-gradient(circle at 30% 22%, rgba(255,255,255,.28), transparent 48%),
+      linear-gradient(145deg, #b07a42, #7c4f27 55%, #5a381b);
+    filter: drop-shadow(0 16px 20px var(--shadow));
+  }
+  .drum-wrap { position: absolute; inset: 0; z-index: 1; filter: drop-shadow(0 18px 22px var(--shadow)); }
+  .drum { width: 100%; height: 100%; display: block; will-change: transform; }
+  .drum-shade {
+    position: absolute; inset: 1.5%; z-index: 2; pointer-events: none;
+    clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%);
+    background:
+      radial-gradient(circle at 32% 24%, rgba(255,255,255,.38), transparent 46%),
+      radial-gradient(circle at 78% 88%, rgba(90,10,10,.28), transparent 55%);
+  }
+  /* 出球口：固定不动，不随滚筒转。
+     椭圆铁出口（银灰厚边 + 深色凹陷）顺着滚筒左下斜边微斜，
+     再用一段银灰色铁连接器把出口接到滚筒边框边缘上；
+     不带棕色木质底板，也没有螺丝。 */
+  .exit-hole {
+    position: absolute;
+    left: var(--exit-x); top: var(--exit-y);
+    width: 0; height: 0;
+    pointer-events: none;
+  }
+  /* 铁连接器：银灰色出球槽段，沿出口长轴向右上延伸，
+     一头压在出口边框下，一头搭上木边框边缘，把两者连成一体。 */
+  .exit-link {
+    position: absolute; z-index: 3;
+    left: 0; top: 0;
+    width: calc(var(--R) * .11 + 34px);
+    height: calc(var(--exit-h) * .72);
+    transform: translate(-50%, -50%) rotate(-38deg) translateX(calc(var(--R) * .055 - 3px));
+    border-radius: 999px 8px 8px 999px;
+    background: linear-gradient(180deg, #f2f4f6 0%, #ccd2d9 32%, #a3abb4 68%, #7a828b 100%);
+    box-shadow:
+      0 0 0 1px rgba(70,58,48,.35),
+      inset 0 2px 2px rgba(255,255,255,.85),
+      inset 0 -3px 4px rgba(40,45,52,.45),
+      0 4px 8px rgba(60,25,10,.35);
+  }
+  /* 连接器中间的出球凹槽，小球就是顺着这条槽滚出来的 */
+  .exit-link::before {
+    content: ""; position: absolute;
+    left: 16%; right: 5%; top: 29%; bottom: 29%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(45,50,56,.55), rgba(45,50,56,.18) 55%, rgba(255,255,255,.35));
+    box-shadow: inset 0 2px 3px rgba(30,34,40,.5);
+  }
+  /* 槽口本体：银灰厚边框，高光在上、暗部在下 */
+  .exit-rim {
+    position: absolute; z-index: 4;
+    left: 0; top: 0;
+    width: var(--exit-w); height: var(--exit-h);
+    transform: translate(-50%, -50%) rotate(-38deg);
+    border-radius: 999px;
+    background: linear-gradient(165deg, #f6f8fa 0%, #d3d8de 30%, #a7aeb6 58%, #7c848d 84%, #5f666e 100%);
+    box-shadow:
+      0 0 0 1px rgba(70,58,48,.35),
+      inset 0 2px 3px rgba(255,255,255,.9),
+      inset 0 -3px 5px rgba(45,50,56,.55),
+      0 5px 9px rgba(60,25,10,.38);
+  }
+  /* 槽口内侧：深色凹陷，上壁投影、下壁一线反光 */
+  .exit-rim::after {
+    content: ""; position: absolute;
+    left: 10%; right: 10%; top: 13%; bottom: 13%;
+    border-radius: 999px;
+    background: radial-gradient(ellipse at 62% 34%, #453a31 0%, #241b15 52%, #100b08 100%);
+    box-shadow:
+      inset 0 5px 7px rgba(0,0,0,.85),
+      inset 0 -2px 3px rgba(255,240,220,.22),
+      0 1px 1px rgba(255,255,255,.5);
+  }
+  /* 槽口下唇：盖在小球上面，小球像从口里滚出来而不是凭空出现 */
+  .exit-lip {
+    position: absolute; z-index: 5;
+    left: 0; top: 0;
+    width: var(--exit-w); height: var(--exit-h);
+    transform: translate(-50%, -50%) rotate(-38deg);
+    border-radius: 999px;
+    border: calc(var(--exit-h) * .11) solid transparent;
+    border-bottom-color: #c9cfd6;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+    filter: drop-shadow(0 2px 2px rgba(60,25,10,.35));
+  }
+
+  /* 摇柄：从中心轴伸出， knob 可点 */
+  .crank {
+    position: absolute; z-index: 5;
+    left: 50%; top: 50%;
+    width: calc(var(--R) * .66); height: 0;
+    transform-origin: 0 0;
+    transform: rotate(162deg);
+    will-change: transform;
+  }
+  .crank-arm {
+    position: absolute; left: 0; top: calc(var(--R) * -.026);
+    width: 100%; height: calc(var(--R) * .052);
+    background: linear-gradient(180deg, #c9ced4, #7d838a 55%, #5d636a);
+    border-radius: 999px;
+    box-shadow: 0 4px 8px rgba(60,20,10,.35);
+  }
+  .crank-knob {
+    position: absolute; right: calc(var(--R) * -.09); top: 0;
+    width: calc(var(--R) * .18); height: calc(var(--R) * .18);
+    min-width: 44px; min-height: 44px;
+    transform: translate(0, -50%);
+    border: none; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #ff9a8a, var(--red) 52%, var(--red-dark) 100%);
+    box-shadow: 0 6px 12px rgba(120,20,20,.45), inset 0 -4px 7px rgba(0,0,0,.25);
+    padding: 0;
+  }
+  .crank-knob::after {
+    content: ""; position: absolute; inset: 38%;
+    border-radius: 50%; background: rgba(255,248,236,.9);
+  }
+  .crank-knob:not(:disabled):hover { filter: brightness(1.08); }
+  .crank-knob:disabled { opacity: .75; }
+  .hub {
+    position: absolute; z-index: 4;
+    left: 50%; top: 50%;
+    width: calc(var(--R) * .21); height: calc(var(--R) * .21);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f4f6f8, #aab0b7 55%, #6e747c);
+    border: calc(var(--R) * .018) solid #565c63;
+    box-shadow: 0 5px 10px rgba(60,20,10,.35);
+    pointer-events: none;
+  }
+  .hub::after {
+    content: ""; position: absolute; inset: 34%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #ffe1a1, var(--gold) 60%, #c9851d);
+  }
+
+  /* 桌面横线 + 白色托盘 */
+  .table {
+    position: absolute; z-index: 1;
+    left: 0; right: 0;
+    top: calc(var(--tray-y) + 50px);
+    height: 14px;
+    background: linear-gradient(180deg, var(--table), var(--table-dark));
+    box-shadow: 0 10px 18px var(--shadow);
+    pointer-events: none;
+  }
+  .table::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px;
+    background: rgba(255,255,255,.35);
+  }
+  .tray {
+    position: absolute; z-index: 3;
+    left: 50%; top: var(--tray-y);
+    width: min(88vw, calc(var(--R) * 1.95));
+    height: 52px;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #ffffff, #e9e4da);
+    border: 2px solid #cfc8ba;
+    border-radius: 8px 8px 12px 12px;
+    box-shadow: inset 0 0 0 6px #f7f3ea, inset 0 10px 14px rgba(120,100,70,.28), 0 8px 14px var(--shadow);
+    pointer-events: none;
+  }
+  .tray::before { /* 盘边 */
+    content: ""; position: absolute; left: -7px; right: -7px; top: -8px; height: 12px;
+    background: linear-gradient(180deg, #ffffff, #ddd6c8);
+    border: 2px solid #cfc8ba; border-radius: 8px;
+    box-shadow: inset 0 2px 3px rgba(255,255,255,.9);
+  }
+
+  /* 掉出的小球 */
+  .ball {
+    position: absolute; z-index: 4;
+    width: 38px; height: 38px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: inset -6px -8px 12px rgba(0,0,0,.28), 0 6px 10px rgba(60,20,10,.35);
+    pointer-events: none;
+  }
+  .ball::before {
+    content: ""; position: absolute; left: 18%; top: 12%;
+    width: 34%; height: 26%; border-radius: 50%;
+    background: rgba(255,255,255,.85); transform: rotate(-24deg);
+  }
+  .ball::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 44%; height: 13%;
+    background: rgba(255,255,255,.75);
+  }
+
+  /* ---------- 任务卡 ---------- */
+  .card {
+    position: absolute; z-index: 7;
+    left: 16px; right: 16px;
+    bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: var(--card);
+    border: 2px solid var(--card-line);
+    border-radius: 22px;
+    box-shadow: 0 16px 34px var(--shadow);
+    padding: 16px 18px 18px;
+    min-height: 180px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .card.pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform: scale(.94) translateY(10px); } 100% { transform: none; } }
+  .card-kicker { font-size: 13px; font-weight: 900; letter-spacing: .14em; color: var(--red); margin-bottom: 6px; }
+  .card-title {
+    font-family: "ZCOOL KuaiLe", "Noto Sans SC", sans-serif; font-weight: 400;
+    font-size: 27px; line-height: 1.2; display: flex; align-items: center; gap: 10px;
+  }
+  .task-dot {
+    flex: none; width: 26px; height: 26px; border-radius: 50%;
+    box-shadow: inset -4px -5px 8px rgba(0,0,0,.28), 0 3px 6px var(--shadow);
+    position: relative;
+  }
+  .task-dot::after { content: ""; position: absolute; left: 20%; top: 14%; width: 32%; height: 24%; border-radius: 50%; background: rgba(255,255,255,.85); }
+  .card-desc { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
+  .card-row { display: flex; flex-wrap: nowrap; gap: 9px; margin-top: 14px; align-items: center; }
+  .chip {
+    flex: none; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--paper-2); color: var(--ink);
+    border-radius: 999px; padding: 6px 11px;
+    font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums;
+  }
+  .btn {
+    flex: 1 1 auto; white-space: nowrap;
+    border: none; border-radius: 999px;
+    padding: 12px 14px; font-size: 16px; font-weight: 900; letter-spacing: .04em;
+    min-height: 50px;
+    transition: transform .12s ease, filter .12s ease, opacity .12s ease;
+  }
+  .btn:active:not(:disabled) { transform: translateY(2px) scale(.98); }
+  .btn-main {
+    background: linear-gradient(180deg, #ef4444, var(--red) 55%, var(--red-dark));
+    color: #fff8ec;
+    box-shadow: 0 6px 0 var(--red-dark), 0 14px 22px rgba(180,30,30,.35);
+  }
+  .btn-main:active:not(:disabled) { box-shadow: 0 2px 0 var(--red-dark), 0 8px 14px rgba(180,30,30,.35); }
+  .btn-main:disabled { opacity: .55; box-shadow: 0 4px 0 var(--red-dark); }
+  .btn-ghost {
+    background: transparent; color: var(--ink);
+    border: 2.5px solid var(--card-line);
+  }
+  .btn-ghost:disabled { opacity: .45; }
+  .btn-pulse { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+  .timer-wrap { margin-top: 12px; display: flex; align-items: center; gap: 14px; }
+  .timer-num {
+    font-size: 28px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; min-width: 62px;
+  }
+  .timer-main { flex: 1; min-width: 0; }
+  .timer-state { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+  .timer-bar { height: 9px; border-radius: 999px; background: var(--paper-2); margin-top: 5px; overflow: hidden; }
+  .timer-fill { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--red)); transition: width .25s linear; }
+  .done-banner {
+    display: flex; align-items: center; gap: 10px;
+    font-family: "ZCOOL KuaiLe", "Noto Sans SC", sans-serif;
+    font-size: 26px; color: var(--red);
+  }
+  .hint { margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+
+  .confetti { position: absolute; z-index: 9; border-radius: 50%; pointer-events: none; }
+
+  /* ---------- 桌面 ---------- */
+  @media (min-width: 900px) {
+    .stage {
+      --R: min(34cqw, 46cqh, 470px);
+      --cy: max(44cqh, calc(var(--R) * 1.02));
+    }
+    .head { left: 52px; top: 44px; max-width: 520px; }
+    .head-meta { flex-direction: row; align-items: center; }
+    .sub { font-size: 17px; max-width: 380px; }
+    .pool {
+      display: block; position: absolute; z-index: 5;
+      left: 52px; top: 54%; transform: translateY(-50%);
+      width: 400px; max-width: 36vw;
+    }
+    .pool h2 { font-size: 14px; font-weight: 900; letter-spacing: .14em; color: var(--ink-soft); margin-bottom: 12px; }
+    .pool ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+    .pool li {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--card); border: 2px solid var(--card-line);
+      border-radius: 999px; padding: 6px 13px 6px 9px;
+      font-size: 14px; font-weight: 700;
+    }
+    .pool .dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset -3px -3px 5px rgba(0,0,0,.25); }
+    .card { left: 52px; right: auto; bottom: 44px; width: 460px; padding: 24px 28px 26px; }
+    .card-title { font-size: 34px; }
+  }
+  @media (max-height: 720px) and (min-width: 900px) {
+    .pool { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card.pop, .btn-pulse { animation: none; }
+    .timer-fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="rays" aria-hidden="true"></div>
+
+  <header class="head">
+    <div class="seal-row">
+      <span class="seal">健康盲抽</span>
+      <span class="seal-sub">学生 · 上班族</span>
+    </div>
+    <h1>抽到什么<br /><span class="hl">就做什么</span></h1>
+    <p class="sub">摇一摇，掉出什么球，就动这一小下。</p>
+    <div class="head-meta">
+      <span class="count-pill">今日已完成 <b id="doneCount">0</b> 次</span>
+      <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">音效：开</button>
+    </div>
+  </header>
+
+  <section class="pool" aria-label="奖池里的任务">
+    <h2>奖池里有这些小任务</h2>
+    <ul id="poolList"></ul>
+  </section>
+
+  <!-- 抽奖机：中心压右边缘，右半边在画外 -->
+  <div class="machine" id="machine" aria-hidden="false">
+    <svg class="stand" viewBox="-100 -100 200 200" aria-hidden="true">
+      <g stroke="#8a5a33" stroke-width="7" stroke-linecap="round">
+        <line x1="0" y1="0" x2="-58" y2="97" />
+        <line x1="0" y1="0" x2="42" y2="97" />
+        <line x1="-45" y1="70" x2="31" y2="70" stroke-width="5" />
+      </g>
+    </svg>
+    <div class="drum-frame" aria-hidden="true"></div>
+    <div class="drum-wrap">
+      <svg class="drum" id="drum" viewBox="-100 -100 200 200" role="img" aria-label="红白八角抽奖滚筒"></svg>
+      <div class="drum-shade" aria-hidden="true"></div>
+    </div>
+    <div class="hub" aria-hidden="true"></div>
+    <div class="crank" id="crank">
+      <div class="crank-arm" aria-hidden="true"></div>
+      <button class="crank-knob" id="crankKnob" type="button" aria-label="摇动抽奖机摇柄"></button>
+    </div>
+  </div>
+
+  <div class="exit-hole" id="exitHole" aria-hidden="true">
+    <div class="exit-link"></div>
+    <div class="exit-rim"></div>
+    <div class="exit-lip"></div>
+  </div>
+  <div class="table" aria-hidden="true"></div>
+  <div class="tray" id="tray" aria-hidden="true"></div>
+  <div id="ballLayer"></div>
+
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var TASKS = [
+    { name: "站起来活动",     color: "#e23b3b", secs: 60, chip: "建议 1 分钟",   desc: "离开座位站一会儿，甩甩手、走两步，让身体醒过来。" },
+    { name: "闭眼护眼",       color: "#5b6ee1", secs: 30, chip: "建议 30 秒",    desc: "闭上眼睛慢慢呼吸，让盯了一天屏幕的眼睛彻底休息一下。" },
+    { name: "肩颈拉伸",       color: "#f07f13", secs: 60, chip: "建议 1 分钟",   desc: "慢慢把头向左右两侧倾，每边停留几秒，别用力过猛。" },
+    { name: "原地踏步",       color: "#2fa84f", secs: 60, chip: "建议 1 分钟",   desc: "原地踏步，摆动手臂，步伐轻快一点，微微出汗最好。" },
+    { name: "深呼吸放松",     color: "#38a8d8", secs: 60, chip: "建议 1 分钟",   desc: "吸气 4 秒、呼气 6 秒，重复几次，把肩膀放下来。" },
+    { name: "俯卧撑挑战",     color: "#8b4fc4", secs: 45, chip: "建议 5–10 个",  desc: "做几个标准俯卧撑，撑不住就扶墙做，量力而行。" },
+    { name: "喝一杯水补水",   color: "#17b6c9", secs: 0,  chip: "喝完直接打卡",  desc: "去接一杯水，慢慢喝完。身体缺水的时候，脑子也会变慢。" },
+    { name: "手腕手指放松",   color: "#ef6aa5", secs: 45, chip: "建议 45 秒",    desc: "转动手腕，逐个伸展手指，再轻轻握拳、松开，重复几轮。" },
+    { name: "踮脚尖活动小腿", color: "#149e8a", secs: 45, chip: "建议 45 秒",    desc: "扶着桌边踮起脚尖再慢慢放下，重复十几次。" },
+    { name: "远眺窗外护眼",   color: "#2f6fd0", secs: 60, chip: "建议 1 分钟",   desc: "看向窗外最远的地方，什么都不想，让视线放松。" },
+    { name: "靠墙半蹲",       color: "#d99a16", secs: 45, chip: "建议 45 秒",    desc: "背靠墙慢慢下滑到半蹲，膝盖别超过脚尖，坚持住。" },
+    { name: "伸懒腰挺胸",     color: "#d94f8e", secs: 30, chip: "建议 30 秒",    desc: "双手向上伸展，挺胸抬头，长长地伸一个懒腰。" }
+  ];
+
+  var stage = document.getElementById("stage");
+  var drum = document.getElementById("drum");
+  var crank = document.getElementById("crank");
+  var crankKnob = document.getElementById("crankKnob");
+  var exitHole = document.getElementById("exitHole");
+  var tray = document.getElementById("tray");
+  var ballLayer = document.getElementById("ballLayer");
+  var card = document.getElementById("card");
+  var doneCountEl = document.getElementById("doneCount");
+  var soundBtn = document.getElementById("soundBtn");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- 画八角滚筒（红白相间扇面 + 铆钉） ---------- */
+  (function buildDrum() {
+    var NS = "http://www.w3.org/2000/svg";
+    function pt(r, deg) {
+      var a = (deg - 90) * Math.PI / 180;
+      return (r * Math.cos(a)).toFixed(2) + "," + (r * Math.sin(a)).toFixed(2);
+    }
+    function el(tag, attrs) {
+      var n = document.createElementNS(NS, tag);
+      for (var k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    }
+    var i, pts;
+    for (i = 0; i < 8; i++) {
+      var a0 = i * 45 + 22.5, a1 = a0 + 45;
+      pts = "0,0 " + pt(97, a0) + " " + pt(97, a1);
+      drum.appendChild(el("polygon", {
+        points: pts,
+        fill: i % 2 === 0 ? "#d92c2c" : "#fff6e8",
+        stroke: "#8f1d22", "stroke-width": "1.6", "stroke-linejoin": "round"
+      }));
+      /* 每块扇面一颗铆钉，转动时看得清 */
+      var mid = (a0 + a1) / 2, rp = pt(80, mid).split(",");
+      drum.appendChild(el("circle", {
+        cx: rp[0], cy: rp[1], r: "3.4",
+        fill: i % 2 === 0 ? "#ffd9a8" : "#d92c2c",
+        stroke: "rgba(90,20,20,.45)", "stroke-width": "1"
+      }));
+      var rp2 = pt(52, mid).split(",");
+      drum.appendChild(el("circle", {
+        cx: rp2[0], cy: rp2[1], r: "2.2",
+        fill: i % 2 === 0 ? "rgba(255,246,232,.85)" : "rgba(217,44,44,.55)"
+      }));
+    }
+    var rim = [], ring = [];
+    for (i = 0; i < 8; i++) { rim.push(pt(97, i * 45 + 22.5)); ring.push(pt(66, i * 45 + 22.5)); }
+    drum.appendChild(el("polygon", { points: rim.join(" "), fill: "none", stroke: "#7a1a1e", "stroke-width": "4.5", "stroke-linejoin": "round" }));
+    drum.appendChild(el("polygon", { points: ring.join(" "), fill: "none", stroke: "rgba(122,26,30,.4)", "stroke-width": "2", "stroke-linejoin": "round" }));
+    drum.appendChild(el("circle", { cx: "0", cy: "0", r: "15", fill: "#f2b33d", stroke: "#9c1d22", "stroke-width": "2.5" }));
+  })();
+
+  /* 桌面奖池一览 */
+  var poolList = document.getElementById("poolList");
+  TASKS.forEach(function (t) {
+    var li = document.createElement("li");
+    var dot = document.createElement("span");
+    dot.className = "dot"; dot.style.background = t.color;
+    li.appendChild(dot);
+    li.appendChild(document.createTextNode(t.name));
+    poolList.appendChild(li);
+  });
+
+  /* ---------- 音效（默认开，Web Audio 合成；首次点击时初始化） ---------- */
+  var soundOn = true, audioCtx = null;
+  soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "音效：开" : "音效：关";
+    soundBtn.setAttribute("aria-pressed", String(soundOn));
+    if (soundOn) { ensureAudio(); tone(880, .12, "sine", .1); }
+  });
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, dur, type, gain, delay) {
+    if (!soundOn) return;
+    var ctx = ensureAudio(); if (!ctx) return;
+    var t0 = ctx.currentTime + (delay || 0);
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(gain || .12, t0);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + .02);
+  }
+  function clacks(durationMs) {
+    if (!soundOn) return;
+    var start = performance.now(), n = 0;
+    (function tick() {
+      var p = (performance.now() - start) / durationMs;
+      if (p >= 1) return;
+      tone(900 - p * 450, .045, "square", .035);
+      n++;
+      setTimeout(tick, 55 + p * p * 260);
+    })();
+  }
+  /* 滑音：出球的“啵”、弹跳等 */
+  function sweep(f0, f1, dur, type, gain, delay) {
+    if (!soundOn) return;
+    var ctx = ensureAudio(); if (!ctx) return;
+    var t0 = ctx.currentTime + (delay || 0);
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+    g.gain.setValueAtTime(gain || .12, t0);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + .02);
+  }
+  /* 滚筒转动时的低沉隆隆声（滤波噪声） */
+  function rumble(durationMs) {
+    if (!soundOn) return;
+    var ctx = ensureAudio(); if (!ctx) return;
+    var dur = durationMs / 1000;
+    var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buf.getChannelData(0), last = 0;
+    for (var i = 0; i < len; i++) {
+      var white = Math.random() * 2 - 1;
+      last = (last + .04 * white) / 1.04;
+      data[i] = last * 3.2;
+    }
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    var t0 = ctx.currentTime;
+    filter.frequency.setValueAtTime(420, t0);
+    filter.frequency.exponentialRampToValueAtTime(140, t0 + dur);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(.16, t0 + .18);
+    g.gain.setValueAtTime(.16, t0 + Math.max(.18, dur - .45));
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+    src.start(t0); src.stop(t0 + dur + .05);
+  }
+  /* 小球落进托盘：清脆的“当啷”+ 低沉落点 */
+  function ballLandSound() {
+    tone(1568, .22, "triangle", .11);
+    tone(2093, .16, "sine", .06, .02);
+    sweep(320, 150, .16, "sine", .16);
+  }
+  /* 任务弹出提示音 */
+  function taskPopSound() {
+    tone(988, .16, "sine", .11);
+    tone(1319, .28, "sine", .11, .1);
+  }
+
+  /* ---------- 状态 ---------- */
+  var state = "idle"; /* idle | drawing | task | done */
+  var current = null, lastIndex = -1, doneCount = 0;
+  var drumAngle = 0, crankAngle = 162;
+  var timer = { left: 0, total: 0, running: false, endAt: 0, handle: null };
+
+  function fmt(s) {
+    s = Math.max(0, Math.ceil(s));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function popCard() {
+    card.classList.remove("pop");
+    void card.offsetWidth;
+    card.classList.add("pop");
+  }
+
+  function renderIdle() {
+    state = "idle";
+    card.innerHTML =
+      '<div class="card-kicker">准备好了吗</div>' +
+      '<div class="card-title">摇一摇，抽个小任务</div>' +
+      '<p class="card-desc">点按钮，或者摇一摇滚筒左边的红色摇柄。</p>' +
+      '<div class="card-row"><button class="btn btn-main" id="drawBtn" type="button">摇一摇抽奖</button></div>';
+    document.getElementById("drawBtn").addEventListener("click", draw);
+    crankKnob.disabled = false;
+  }
+
+  function renderDrawing() {
+    card.innerHTML =
+      '<div class="card-kicker">滚筒转动中</div>' +
+      '<div class="card-title">哗啦哗啦……</div>' +
+      '<p class="card-desc">小球正在里面翻滚，马上就从左下方的出口掉出来。</p>' +
+      '<div class="card-row"><button class="btn btn-main" type="button" disabled>抽奖中…</button></div>';
+  }
+
+  function renderTask() {
+    state = "task";
+    var t = current;
+    var timerHtml = t.secs > 0
+      ? '<div class="timer-wrap"><span class="timer-num" id="timerNum">' + fmt(t.secs) + '</span>' +
+          '<div class="timer-main"><span class="timer-state" id="timerState">还没开始计时</span>' +
+          '<div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div></div></div>'
+      : "";
+    var buttons = t.secs > 0
+      ? '<button class="btn btn-main" id="timerBtn" type="button">开始计时</button>' +
+        '<button class="btn btn-ghost" id="doneBtn" type="button">完成打卡</button>'
+      : '<button class="btn btn-main" id="doneBtn" type="button">喝完了，打卡</button>';
+    card.innerHTML =
+      '<div class="card-kicker">抽到了 · 就做这个</div>' +
+      '<div class="card-title"><span class="task-dot" style="background:' + t.color + '"></span>' + t.name + '</div>' +
+      '<p class="card-desc">' + t.desc + '</p>' +
+      timerHtml +
+      '<div class="card-row"><span class="chip">' + t.chip + '</span>' + buttons + '</div>';
+    popCard();
+    var timerBtn = document.getElementById("timerBtn");
+    if (timerBtn) timerBtn.addEventListener("click", toggleTimer);
+    document.getElementById("doneBtn").addEventListener("click", completeTask);
+    crankKnob.disabled = true;
+  }
+
+  function renderDone() {
+    state = "done";
+    card.innerHTML =
+      '<div class="done-banner">✓ 打卡完成，漂亮！</div>' +
+      '<p class="card-desc">「' + current.name + '」做完了。身体已经收到这份小小的照顾，今日累计完成 ' + doneCount + ' 次。</p>' +
+      '<div class="card-row"><button class="btn btn-main" id="againBtn" type="button">再抽一次</button></div>';
+    popCard();
+    document.getElementById("againBtn").addEventListener("click", draw);
+    crankKnob.disabled = false;
+  }
+
+  /* ---------- 计时 ---------- */
+  function stopTimerLoop() {
+    if (timer.handle) { clearInterval(timer.handle); timer.handle = null; }
+    timer.running = false;
+  }
+  function paintTimer() {
+    var num = document.getElementById("timerNum");
+    var fill = document.getElementById("timerFill");
+    if (num) num.textContent = fmt(timer.left);
+    if (fill) fill.style.width = (timer.total ? (timer.left / timer.total) * 100 : 0) + "%";
+  }
+  function toggleTimer() {
+    ensureAudio();
+    tone(660, .09, "sine", .08);
+    var btn = document.getElementById("timerBtn");
+    var st = document.getElementById("timerState");
+    if (timer.running) {
+      timer.left = Math.max(0, (timer.endAt - performance.now()) / 1000);
+      stopTimerLoop();
+      if (btn) btn.textContent = "继续计时";
+      if (st) st.textContent = "已暂停，歇口气";
+      paintTimer();
+      return;
+    }
+    if (timer.left <= 0) { timer.left = timer.total; }
+    timer.running = true;
+    timer.endAt = performance.now() + timer.left * 1000;
+    if (btn) btn.textContent = "暂停";
+    if (st) st.textContent = "计时中，专心做动作";
+    timer.handle = setInterval(function () {
+      timer.left = Math.max(0, (timer.endAt - performance.now()) / 1000);
+      paintTimer();
+      if (timer.left <= 0) {
+        stopTimerLoop();
+        if (btn) { btn.textContent = "再来一轮"; }
+        if (st) st.textContent = "时间到！可以打卡了";
+        var doneBtn = document.getElementById("doneBtn");
+        if (doneBtn) doneBtn.classList.add("btn-pulse");
+        tone(880, .35, "sine", .14); tone(1174, .45, "sine", .12, .16);
+      }
+    }, 200);
+    paintTimer();
+  }
+
+  /* ---------- 抽奖动画 ---------- */
+  function stagePoint(el) {
+    var s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+    return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, w: r.width, h: r.height };
+  }
+
+  function dropBall(task, onLand) {
+    ballLayer.innerHTML = "";
+    var exit = stagePoint(exitHole), trayP = stagePoint(tray);
+    var ball = document.createElement("div");
+    ball.className = "ball";
+    ball.style.background = "radial-gradient(circle at 34% 28%, " + task.color + " 0 55%, rgba(0,0,0,.35) 130%), " + task.color;
+    ball.style.left = exit.x + "px";
+    ball.style.top = exit.y + "px";
+    ballLayer.appendChild(ball);
+
+    var minX = trayP.x - trayP.w / 2 + 44, maxX = trayP.x + trayP.w / 2 - 44;
+    var landX = Math.min(maxX, Math.max(minX, exit.x + (Math.random() * 36 - 18)));
+    var landY = trayP.y - 4;
+    var dx = landX - exit.x, dy = landY - exit.y;
+    sweep(420, 880, .14, "sine", .09, .16); /* 小球滚出槽口时的“啵” */
+    if (reduced || !ball.animate) {
+      ball.style.left = landX + "px"; ball.style.top = landY + "px";
+      ballLandSound();
+      onLand(); return;
+    }
+    /* 先在放大的槽口里露出大半（下缘被槽口下唇挡住），滚出来再掉进托盘 */
+    var anim = ball.animate([
+      { transform: "translate(calc(-50% + 15px), calc(-50% - 11px)) scale(.72) rotate(-25deg)", offset: 0 },
+      { transform: "translate(calc(-50% - 5px), calc(-50% + 5px)) scale(.95) rotate(-75deg)", offset: .24 },
+      { transform: "translate(calc(-50% + " + dx * .18 + "px), calc(-50% + " + (dy * .12 + 8) + "px)) scale(1) rotate(-115deg)", offset: .4 },
+      { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1) rotate(-150deg)", offset: .64 },
+      { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + (dy - 26) + "px)) scale(1) rotate(-150deg)", offset: .8 },
+      { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.06,.9) rotate(-150deg)", offset: .91 },
+      { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1) rotate(-150deg)", offset: 1 }
+    ], { duration: 900, easing: "cubic-bezier(.3,.7,.4,1)", fill: "forwards" });
+    setTimeout(ballLandSound, 555); /* 与小球触到托盘的时刻对齐 */
+    setTimeout(function () { tone(1175, .12, "triangle", .05); }, 735); /* 弹跳的第二下轻响 */
+    anim.onfinish = onLand;
+  }
+
+  function draw() {
+    if (state === "drawing" || state === "task") return;
+    ensureAudio(); /* 用户手势里初始化/恢复 AudioContext */
+    state = "drawing";
+    stopTimerLoop();
+    ballLayer.innerHTML = "";
+    crankKnob.disabled = true;
+    renderDrawing();
+
+    var idx;
+    do { idx = Math.floor(Math.random() * TASKS.length); } while (idx === lastIndex && TASKS.length > 1);
+    lastIndex = idx;
+    current = TASKS[idx];
+
+    var spinMs = reduced ? 60 : 2400;
+    drumAngle += 1080 + Math.random() * 360;
+    crankAngle += 1080;
+    drum.style.transition = "transform " + spinMs + "ms cubic-bezier(.12,.75,.16,1)";
+    drum.style.transform = "rotate(" + drumAngle + "deg)";
+    crank.style.transition = "transform " + spinMs + "ms cubic-bezier(.12,.75,.16,1)";
+    crank.style.transform = "rotate(" + crankAngle + "deg)";
+    clacks(spinMs);
+    if (!reduced) rumble(spinMs);
+
+    setTimeout(function () {
+      dropBall(current, function () {
+        timer.total = current.secs;
+        timer.left = current.secs;
+        renderTask();
+        taskPopSound();
+      });
+    }, spinMs + (reduced ? 0 : 120));
+  }
+
+  function completeTask() {
+    if (state !== "task") return;
+    ensureAudio();
+    stopTimerLoop();
+    doneCount++;
+    doneCountEl.textContent = doneCount;
+    tone(784, .22, "sine", .13); tone(988, .22, "sine", .13, .12); tone(1319, .4, "sine", .13, .24);
+    celebrate();
+    renderDone();
+  }
+
+  function celebrate() {
+    if (reduced) return;
+    var trayP = stagePoint(tray);
+    for (var i = 0; i < 38; i++) {
+      var p = document.createElement("div");
+      p.className = "confetti";
+      var size = 6 + Math.random() * 8;
+      p.style.width = size + "px"; p.style.height = size + "px";
+      p.style.left = trayP.x + "px"; p.style.top = (trayP.y - 10) + "px";
+      p.style.background = TASKS[Math.floor(Math.random() * TASKS.length)].color;
+      stage.appendChild(p);
+      var dx = (Math.random() - .5) * 340;
+      var up = 90 + Math.random() * 170;
+      var fall = 190 + Math.random() * 160;
+      var anim = p.animate([
+        { transform: "translate(-50%,-50%)", opacity: 1 },
+        { transform: "translate(calc(-50% + " + dx * .7 + "px), calc(-50% - " + up + "px))", opacity: 1, offset: .42 },
+        { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + fall + "px))", opacity: 0 }
+      ], { duration: 1050 + Math.random() * 550, easing: "cubic-bezier(.2,.7,.4,1)" });
+      (function (node) { anim.onfinish = function () { node.remove(); }; })(p);
+    }
+  }
+
+  crankKnob.addEventListener("click", draw);
+  renderIdle();
+})();
+</script>
+</body>
+</html>
